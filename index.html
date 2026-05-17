@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>prompts</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input[type="text"] { width: 300px; padding: 5px; }
+    button { padding: 5px 10px; margin-left: 10px; }
+    .result { margin-top: 20px; }
+    .file-select { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Prompts</h1>
+
+  <div>
+    <input type="text" id="searchInput" placeholder="Введите подстроку для поиска">
+    <button onclick="performSearch()">Find</button>
+  </div>
+
+  <div id="fileSelects"></div>
+
+  <div id="results" class="result"></div>
+
+  <script>
+    // Загрузка JSON файлов
+    const jsonFiles = ['pollinations.json', 'dezgo.json']; // Укажите свои файлы
+    let allData = [];
+
+    function loadJsonFiles() {
+      allData = [];
+      const selectsContainer = document.getElementById('fileSelects');
+      selectsContainer.innerHTML = '';
+
+      jsonFiles.forEach((file, index) => {
+        fetch(file)
+          .then(response => response.json())
+          .then(data => {
+            allData[index] = data;
+
+            // Создание чекбоксов для выбора файлов
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `file${index}`;
+            checkbox.checked = true;
+            checkbox.onchange = performSearch;
+
+            const label = document.createElement('label');
+            label.htmlFor = `file${index}`;
+            label.textContent = `Искать в ${file}`;
+
+            const div = document.createElement('div');
+            div.className = 'file-select';
+            div.appendChild(checkbox);
+            div.appendChild(label);
+
+            selectsContainer.appendChild(div);
+          })
+          .catch(err => console.error(`Ошибка загрузки ${file}:`, err));
+      });
+    }
+
+    function performSearch() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = '';
+
+      if (!searchTerm) {
+        resultsDiv.innerHTML = '<p>Введите подстроку для поиска</p>';
+        return;
+      }
+
+      const selectedFiles = Array.from(document.querySelectorAll('#fileSelects input[type="checkbox"]:checked'))
+        .map(cb => parseInt(cb.id.replace('file', '')));
+
+      let foundResults = [];
+
+      allData.forEach((data, index) => {
+        if (selectedFiles.includes(index)) {
+          data.forEach(item => {
+            if (item.comment.toLowerCase().includes(searchTerm)) {
+              foundResults.push({
+                filename: item.filename,
+                comment: item.comment,
+                sourceFile: jsonFiles[index]
+              });
+            }
+          });
+        }
+      });
+
+      if (foundResults.length === 0) {
+        resultsDiv.innerHTML = '<p>No founds.</p>';
+        return;
+      }
+
+      resultsDiv.innerHTML = `<h3>Result (${foundResults.length})</h3>`;
+      foundResults.forEach(result => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <p><strong>${result.filename}</strong></p>
+          <p><em>${result.comment}</em></p>
+          <p>Source: ${result.sourceFile}</p>
+          <hr>
+        `;
+        resultsDiv.appendChild(div);
+      });
+    }
+
+    // Загрузка данных при старте
+    window.onload = loadJsonFiles;
+  </script>
+</body>
+</html>
